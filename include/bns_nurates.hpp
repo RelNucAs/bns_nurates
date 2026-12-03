@@ -288,9 +288,15 @@ struct NMAS_KernelResult{
  */
 struct InelasticScattKernelParams
 {
-    BS_REAL omega;       // incoming (anti)neutrino energy
-    BS_REAL omega_prime; // outgoing (anti)neutrino energy
-                         // @TODO: complete here
+    BS_REAL omega;             // incoming (anti)neutrino energy
+    BS_REAL omega_prime;       // outgoing (anti)neutrino energy
+    const BS_REAL* R1_mu_table;  // R1 data for muon decay
+    const BS_REAL* R2_mu_table;  // R2 data for muon decay
+    const BS_REAL* R3_mu_table;  // R3 data for muon decay
+    const BS_REAL* R1_amu_table; // R1 data for anti-muon decay
+    const BS_REAL* R2_amu_table; // R2 data for anti-muon decay
+    const BS_REAL* R3_amu_table; // R3 data for anti-muon decay
+                               // @TODO: complete here
 };
 typedef struct InelasticScattKernelParams InelasticScattKernelParams;
 

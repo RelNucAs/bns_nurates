@@ -9,6 +9,9 @@ constexpr BS_REAL NMAS_T_axis[20] = {
     65.55451795, 86.63820982, 114.50285407, 151.32934551, 200.0
 };
 constexpr int NMAS_T_dims = 20;
+// Max and min values for T
+constexpr BS_REAL NMAS_T_max = NMAS_T_axis[NMAS_T_dims - 1];
+constexpr BS_REAL NMAS_T_min = NMAS_T_axis[0];
 
 // Muon chemical potential (40 points between [0,300] MeV, lin scale)
 constexpr BS_REAL NMAS_mu_axis[40] = {
@@ -22,6 +25,9 @@ constexpr BS_REAL NMAS_mu_axis[40] = {
     269.23076923, 276.92307692, 284.61538462, 292.30769231, 300.0
 };
 constexpr int NMAS_mu_dims = 40;
+// Max and min values for mu
+constexpr BS_REAL NMAS_mu_max = NMAS_mu_axis[NMAS_mu_dims - 1];
+constexpr BS_REAL NMAS_mu_min = NMAS_mu_axis[0];
 
 // Incoming neutrino energy (40 points between [1,300] MeV, log scale)
 constexpr BS_REAL NMAS_w_axis[40] = {

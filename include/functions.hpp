@@ -4948,7 +4948,7 @@ int NMASNearest_find_nearest_index(const BS_REAL value, const BS_REAL* axis,
 // If a point is ouside the grid, we clamp it to stay within the borders.
 
 KOKKOS_INLINE_FUNCTION
-void MuonDecay_LinAxisBracket(const BS_REAL x, const BS_REAL xmin, const BS_REAL xmax,
+void Muon_LinAxisBracket(const BS_REAL x, const BS_REAL xmin, const BS_REAL xmax,
                               const int size, int& i0, BS_REAL& t)
 {
      // Points under the lower limit of the grid
@@ -4993,7 +4993,7 @@ void MuonDecay_LinAxisBracket(const BS_REAL x, const BS_REAL xmin, const BS_REAL
 // If a point is ouside the grid, we clamp it to stay within the borders.
 
 KOKKOS_INLINE_FUNCTION
-void MuonDecay_LogAxisBracket(const BS_REAL x, const BS_REAL xmin, const BS_REAL xmax,
+void Muon_LogAxisBracket(const BS_REAL x, const BS_REAL xmin, const BS_REAL xmax,
                               const int size, int& i0, BS_REAL& t)
 {
      // Points under the lower limit of the grid
@@ -5025,6 +5025,17 @@ void MuonDecay_LogAxisBracket(const BS_REAL x, const BS_REAL xmin, const BS_REAL
 // Read muon decay table through the read-only cache
 KOKKOS_INLINE_FUNCTION
 BS_REAL MuonDecay_Load(const short* __restrict__ p, const int idx)
+{
+#if defined(__CUDA_ARCH__)
+    return (BS_REAL)__ldg(p + idx);
+#else
+    return (BS_REAL)p[idx];
+#endif
+}
+
+// Read NMAS table through the read-only cache
+KOKKOS_INLINE_FUNCTION
+BS_REAL NMAS_Load(const BS_REAL* __restrict__ p, const int idx)
 {
 #if defined(__CUDA_ARCH__)
     return (BS_REAL)__ldg(p + idx);

@@ -185,10 +185,10 @@ Decay_ubar_int16 ubar_int16_interpolator(const BS_REAL T, const BS_REAL mu,
     int i0, j0, k0, l0;
     BS_REAL tx, ty, tz, tw;
 
-    MuonDecay_LogAxisBracket(T, MuonDecay_T_min, MuonDecay_T_max, MuonDecay_T_dims, i0, tx);
-    MuonDecay_LinAxisBracket(mu, MuonDecay_mu_min, MuonDecay_mu_max, MuonDecay_mu_dims, j0, ty);
-    MuonDecay_LogAxisBracket(w_mu, MuonDecay_w_mu_min, MuonDecay_w_mu_max, MuonDecay_w_mu_dims, k0, tz);
-    MuonDecay_LogAxisBracket(w_e, MuonDecay_w_e_min, MuonDecay_w_e_max, MuonDecay_w_e_dims, l0, tw);
+    Muon_LogAxisBracket(T, MuonDecay_T_min, MuonDecay_T_max, MuonDecay_T_dims, i0, tx);
+    Muon_LinAxisBracket(mu, MuonDecay_mu_min, MuonDecay_mu_max, MuonDecay_mu_dims, j0, ty);
+    Muon_LogAxisBracket(w_mu, MuonDecay_w_mu_min, MuonDecay_w_mu_max, MuonDecay_w_mu_dims, k0, tz);
+    Muon_LogAxisBracket(w_e, MuonDecay_w_e_min, MuonDecay_w_e_max, MuonDecay_w_e_dims, l0, tw);
 
     BS_REAL res_mu = 0., res_amu = 0.;
 

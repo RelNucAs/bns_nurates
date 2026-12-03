@@ -36,8 +36,89 @@
  *          R1, R2, R3:   Interpolated values        []
  */
 
-#if !defined(__CUDA_ARCH__) && !defined(__SYCL_DEVICE_ONLY__)  // NMAS direct-interp table data lives in CPU memory only
+KOKKOS_INLINE_FUNCTION
+NMAS_KernelResult NMAS_direct_interpolator(const BS_REAL T, const BS_REAL mu, 
+                                        const BS_REAL w_mu, const BS_REAL w_e,
+                                        const BS_REAL* tab_R1_mu, const BS_REAL* tab_R1_amu,
+                                        const BS_REAL* tab_R2_mu, const BS_REAL* tab_R2_amu,
+                                        const BS_REAL* tab_R3_mu, const BS_REAL* tab_R3_amu)
+{
+    constexpr BS_REAL one = 1.;
 
+    NMAS_KernelResult out = {};
+
+// Keep mwe.cpp and CPU tests working
+#if !defined(__CUDA_ARCH__) && !defined(__SYCL_DEVICE_ONLY__) && !defined(__HIP_DEVICE_COMPILE__)
+    if (tab_R1_mu  == nullptr) tab_R1_mu  = R1_muon_scattering;
+    if (tab_R2_mu  == nullptr) tab_R2_mu  = R2_muon_scattering;
+    if (tab_R3_mu  == nullptr) tab_R3_mu  = R3_muon_scattering;
+    if (tab_R1_amu == nullptr) tab_R1_amu = R1_anti_muon_scattering;
+    if (tab_R2_amu == nullptr) tab_R2_amu = R2_anti_muon_scattering;
+    if (tab_R3_amu == nullptr) tab_R3_amu = R3_anti_muon_scattering;
+#endif
+
+    // If there are no tables, return an interpolation error
+    if (tab_R1_mu == nullptr || tab_R2_mu == nullptr || tab_R3_mu == nullptr
+        || tab_R1_amu == nullptr || tab_R2_amu == nullptr || tab_R3_amu == nullptr)
+    {
+        out.R1_mu  = -one;
+        out.R2_mu  = -one;
+        out.R3_mu  = -one;
+        out.R1_amu = -one;
+        out.R2_amu = -one;
+        out.R3_amu = -one;
+        return out;
+    }
+
+    int i0, j0, k0, l0;
+    BS_REAL tx, ty, tz, tw;
+
+    Muon_LogAxisBracket(T, NMAS_T_min, NMAS_T_max, NMAS_T_dims, i0, tx);
+    Muon_LinAxisBracket(mu, NMAS_mu_min, NMAS_mu_max, NMAS_mu_dims, j0, ty);
+    Muon_LogAxisBracket(w_mu, NMAS_w_min, NMAS_w_max, NMAS_w_dims, k0, tz);
+    Muon_LogAxisBracket(w_e, NMAS_wp_min, NMAS_wp_max, NMAS_wp_dims, l0, tw);
+
+    BS_REAL res_R1_mu = 0., res_R1_amu = 0.;
+    BS_REAL res_R2_mu = 0., res_R2_amu = 0.;
+    BS_REAL res_R3_mu = 0., res_R3_amu = 0.;
+
+    // Consider 16 vertices of the hypercube
+    for (int v = 0; v < 16; ++v){
+        // Use binary representation to extract cube vertices (eg. 1=0001)
+        const int a = (v >> 3) & 1;  //fourth bit, T dimension
+        const int b = (v >> 2) & 1;  //third bit, mu dimension
+        const int c = (v >> 1) & 1;  //second bit, w_mu dimension
+        const int d = v & 1;         //first bit, w_e dimension
+
+        // Depending on (a,b,c,d), compute the weight of the vertex
+        const BS_REAL wgt = (a ? tx : one - tx) * (b ? ty : one - ty)
+                          * (c ? tz : one - tz) * (d ? tw : one - tw);
+        
+        // Index for the kernel arrays
+        const int idx = (((i0 + a) * NMAS_mu_dims + (j0 + b)) * NMAS_w_dims
+                        + (k0 + c)) * NMAS_wp_dims + (l0 + d);
+
+        // Sum weighted values at each vertex
+        res_R1_mu  += wgt * NMAS_Load(tab_R1_mu, idx);
+        res_R2_mu  += wgt * NMAS_Load(tab_R2_mu, idx);
+        res_R3_mu  += wgt * NMAS_Load(tab_R3_mu, idx);
+        res_R1_amu += wgt * NMAS_Load(tab_R1_amu, idx);
+        res_R2_amu += wgt * NMAS_Load(tab_R2_amu, idx);
+        res_R3_amu += wgt * NMAS_Load(tab_R3_amu, idx);
+    }
+
+    // Return interpolated values
+    out.R1_mu  = res_R1_mu;
+    out.R2_mu  = res_R2_mu;
+    out.R3_mu  = res_R3_mu;
+    out.R1_amu = res_R1_amu;
+    out.R2_amu = res_R2_amu;
+    out.R3_amu = res_R3_amu;
+
+    return out;
+}
+
+/*
 KOKKOS_INLINE_FUNCTION
 NMAS_KernelResult NMAS_direct_interpolator(const BS_REAL T, const BS_REAL mu, const BS_REAL w,
                                           const BS_REAL wp)
@@ -240,7 +321,7 @@ NMAS_KernelResult NMAS_direct_interpolator(const BS_REAL T, const BS_REAL mu, co
 
     return res;
 }
-
+*/
 
 //==============================================================//
 // --- Inelastic Neutrino Scattering off (anti)muons Kernel --- //
@@ -273,10 +354,19 @@ MyKernelOutput InelasticNMASKernels_DirectInterp(InelasticScattKernelParams* ker
     const BS_REAL det_bal_arg          = (wp - w) / T;
     const BS_REAL det_bal              = SafeExp(det_bal_arg);
 
+    const BS_REAL* tab_R1_mu  = kernel_params->R1_mu_table;
+    const BS_REAL* tab_R2_mu  = kernel_params->R2_mu_table;
+    const BS_REAL* tab_R3_mu  = kernel_params->R3_mu_table;
+    const BS_REAL* tab_R1_amu = kernel_params->R1_amu_table;
+    const BS_REAL* tab_R2_amu = kernel_params->R2_amu_table;
+    const BS_REAL* tab_R3_amu = kernel_params->R3_amu_table;
+
     MyKernelOutput nmas_kernel;
 
     // Interpolation of the 4D table
-    const NMAS_KernelResult R123_values = NMAS_direct_interpolator(T, mu_mu, w, wp);
+    const NMAS_KernelResult R123_values = NMAS_direct_interpolator(T, mu_mu, w, wp,
+                                                tab_R1_mu, tab_R1_amu, tab_R2_mu,
+                                                tab_R2_amu, tab_R3_mu, tab_R3_amu);
 
     // Neutrino-flavor dependent kernel
     // nu_e
@@ -317,18 +407,6 @@ MyKernelOutput InelasticNMASKernels_DirectInterp(InelasticScattKernelParams* ker
 
     return nmas_kernel;
 }
-
-#else  // __CUDA_ARCH__ || __SYCL_DEVICE_ONLY__ — NMS direct-interp is host-only; provide a stub so device code links
-
-KOKKOS_INLINE_FUNCTION
-MyKernelOutput InelasticNMASKernels_DirectInterp(InelasticScattKernelParams* /*kernel_params*/,
-                                        MyEOSParams* /*eos_params*/)
-{
-    MyKernelOutput nmas_kernel = {0};
-    return nmas_kernel;
-}
-
-#endif  // !__CUDA_ARCH__ && !__SYCL_DEVICE_ONLY__
 
 
 #endif // BNS_NURATES_INCLUDE_KERNEL_NMAS_DIRECT_INTERP_HPP_
