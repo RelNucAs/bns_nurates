@@ -109,6 +109,8 @@ int main(int argc, char* argv[])
     my_grey_opacity_params.opacity_pars.use_NN_medium_corr =
         1; // Activate NN bremsstrahlung medium correction as in Fischer+16
            // (for HR98)
+    my_grey_opacity_params.opacity_pars.neglect_blocking =
+        false;   // Select 'true' to neglect neutrino blocking factors
 
     // Pass thermodynamic conditions
     my_grey_opacity_params.eos_pars.nb =
